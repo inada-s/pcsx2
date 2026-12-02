@@ -57,6 +57,20 @@ def log_lines(path, *needles):
     return [l for l in lines if any(re.search(n, l) for n in needles)]
 
 
+def miss_hint(lines, rx, width=160):
+    """For a regex no line matches: its longest prefix some line does match, that line, and the rest of the regex.
+    A log format change (a space after a JSON colon) shows here as a near miss instead of a product failure."""
+    for k in range(len(rx) - 1, 0, -1):
+        try:
+            p = re.compile(rx[:k])
+        except re.error:
+            continue
+        hit = next((l for l in lines if p.search(l)), None)
+        if hit is not None:
+            return f"no line matches {rx!r}; {rx[:k]!r} matches, then {rx[k:]!r} fails in: {hit[:width]}"
+    return f"no line matches {rx!r}, nor any prefix of it"
+
+
 def build_of(emulog):
     """The PCSX2 version (git describe) an emulog was written by, "unknown" when it has none."""
     m = log_lines(emulog, r"\] PCSX2 \S")
