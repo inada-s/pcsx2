@@ -127,10 +127,16 @@ RC = [0]
 E = zrig.env
 
 
+MISSES = []
+
+
 def ok(name, cond):
     print(f"{'PASS' if cond else 'FAIL'} {name}", flush=True)
     if not cond:
         RC[0] = 1
+        for p, rx in MISSES[:3]:
+            print(f"  {os.path.basename(p)}: {zrig.miss_hint(rd(p), rx)}", flush=True)
+    MISSES.clear()
 
 
 def say(s):
@@ -146,7 +152,10 @@ def rd(p):
 
 
 def g(p, rx):
-    return [l for l in rd(p) if re.search(rx, l)]
+    hits = [l for l in rd(p) if re.search(rx, l)]
+    if not hits and (p, rx) not in MISSES:
+        MISSES.append((p, rx))
+    return hits
 
 
 def c(p, rx):
